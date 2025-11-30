@@ -1,0 +1,308 @@
+# NGINX CIS Benchmark Automation Tool
+
+Đồ án môn học **Lập trình kịch bản tự động hóa cho quản trị và bảo mật mạng - NT542.Q11**, về công cụ tự động hóa cấu hình và kiểm tra tuân thủ NGINX theo CIS Benchmark trên các máy chủ Ubuntu thông qua SSH.
+
+## Tính năng chính
+
+- **Cấu hình tự động**: Cài đặt và cấu hình NGINX theo các khuyến nghị CIS Benchmark
+- **Kiểm tra tuân thủ**: Hơn 40 kiểm tra CIS Benchmark qua 5 danh mục
+- **Quản lý SSL/TLS**: Tự động tạo self-signed certificates và DH parameters
+- **Báo cáo chi tiết**: Báo cáo JSON với trạng thái pass/fail/warning và hướng dẫn khắc phục
+- **Hỗ trợ nhiều host**: Xử lý nhiều máy chủ từ file cấu hình YAML
+- **Bảo mật mặc định**: Không log mật khẩu, phân quyền file đúng chuẩn, hỗ trợ SSH key
+- **Xác nhận người dùng**: Yêu cầu xác nhận trước khi thực hiện thay đổi (bỏ qua với `--yes`)
+
+## Bắt đầu nhanh
+
+### Cài đặt
+
+```bash
+# 1. Clone repository
+git clone https://github.com/kusanali3110/NT542-Project
+cd NT542-Project
+
+# 2. Cài đặt dependencies
+pip install -r requirements.txt
+
+# 3. Cấu hình hosts
+cp config/hosts.yaml.example config/hosts.yaml
+# Chỉnh sửa config/hosts.yaml với thông tin máy chủ của bạn
+```
+
+### Cấu hình
+
+Tạo file `config/hosts.yaml` với thông tin máy chủ:
+
+```yaml
+hosts:
+  - hostname: localhost # Sử dụng hostname để truy câp (vd: https://localhost)
+    ip: 192.168.1.10
+    port: 22
+    username: ubuntu
+    password: "your-password"  # Hoặc sử dụng private_key
+  
+  - hostname: example.com
+    ip: 192.168.1.11
+    username: ubuntu
+    private_key: /path/to/key.pem
+```
+
+### Sử dụng
+
+```bash
+# Cấu hình NGINX (có xác nhận)
+python main.py --configure --hosts config/hosts.yaml
+
+# Bỏ qua xác nhận (cho automation)
+python main.py --configure --yes --hosts config/hosts.yaml
+
+# Kiểm tra tuân thủ CIS Benchmark
+python main.py --check --hosts config/hosts.yaml
+
+# Cấu hình và kiểm tra cùng lúc
+python main.py --configure --check --hosts config/hosts.yaml
+
+# Hiển thị thông tin chi tiết
+python main.py --check --verbose --hosts config/hosts.yaml
+```
+
+## Phạm vi kiểm tra CIS Benchmark
+
+| Danh mục | Số kiểm tra | Mô tả |
+|----------|-------------|-------|
+| **1. Lập kế hoạch và Cài đặt** | 3 | Cài đặt NGINX từ kho chính thức |
+| **2. Cấu hình Cơ bản** | 15 | Tài khoản người dùng, phân quyền, cấu hình mạng |
+| **3. Logging** | 5 | Access/error logging, log rotation |
+| **4. Cấu hình TLS/SSL** | 9 | Giao thức hiện đại, cipher mạnh, HSTS, HTTP/2 |
+| **5. Lọc Request** | 6 | Timeout, giới hạn buffer, security headers |
+| **Tổng cộng** | **40+** | Bao phủ toàn diện về bảo mật |
+
+### Các tính năng bảo mật đã triển khai
+
+**Bảo mật mạng**
+- Chỉ sử dụng TLSv1.2 và TLSv1.3
+- Bộ cipher mạnh (ECDHE, AES-GCM, CHACHA20)
+- Hỗ trợ HTTP/2
+- HSTS được bật (1 năm)
+
+**Ngăn chặn tiết lộ thông tin**
+- `server_tokens off`
+- Chặn truy cập hidden files
+- Làm sạch proxy headers
+- Default server trả về 444
+
+**Kiểm soát truy cập**
+- User `nginx` chuyên dụng (không có đặc quyền)
+- Phân quyền file đúng chuẩn (configs: 644, keys: 400)
+- Tài khoản service bị khóa
+- Thư mục core dump được bảo vệ
+
+**Logging và Giám sát**
+- Access logs chi tiết với thông tin timing
+- Error logs ở mức info
+- Cấu hình log rotation tự động
+- Bảo toàn IP nguồn khi proxy
+
+## Kiến trúc hệ thống
+
+### Cấu trúc dự án
+
+```
+NT542-Project/
+├── main.py                      # Entry point và orchestration
+├── requirements.txt             # Python dependencies
+├── README.md                    # File này
+│
+├── config/
+│   └── hosts.yaml              # Cấu hình máy chủ (tạo từ .example)
+│
+├── src/
+│   ├── models.py               # Data models (HostConfig, BenchmarkResult)
+│   ├── utils.py                # Hàm tiện ích
+│   ├── ssh_manager.py          # Quản lý kết nối SSH
+│   ├── nginx_installer.py      # Cài đặt NGINX từ kho chính thức
+│   ├── ssl_manager.py          # Tạo SSL certificates
+│   ├── config_templates.py     # Cấu hình NGINX theo CIS
+│   ├── nginx_configurator.py   # Điều phối cấu hình
+│   ├── benchmark_checker.py    # 40+ kiểm tra tuân thủ
+│   └── report_generator.py     # Tạo báo cáo JSON
+│
+├── logs/                       # File logs (tự động tạo)
+└── reports/                    # Báo cáo JSON (tự động tạo)
+```
+
+### Quy trình cấu hình
+
+```
+Lệnh từ User → Parse tham số → Load danh sách hosts từ YAML
+    ↓
+Với mỗi Host:
+    ├─ Kết nối SSH
+    ├─ Cài đặt NGINX (từ kho chính thức)
+    ├─ Tạo user nginx (chuyên dụng, bị khóa)
+    ├─ Tạo SSL certificates và DH params
+    ├─ Upload cấu hình tuân thủ CIS
+    ├─ Thiết lập phân quyền đúng chuẩn
+    ├─ Kiểm tra cấu hình (nginx -t)
+    ├─ Reload dịch vụ NGINX
+    └─ Ngắt kết nối
+    ↓
+Hiển thị tóm tắt
+```
+
+### Quy trình kiểm tra
+
+```
+Lệnh từ User → Parse tham số → Load danh sách hosts từ YAML
+    ↓
+Với mỗi Host:
+    ├─ Kết nối SSH
+    ├─ Chạy tất cả kiểm tra (40+ checks)
+    │   ├─ Đọc cấu hình
+    │   ├─ Thực thi lệnh
+    │   ├─ Phân tích kết quả
+    │   └─ Tạo BenchmarkResult
+    ├─ Tạo HostResult
+    └─ Ngắt kết nối
+    ↓
+Tạo báo cáo JSON → In tóm tắt
+```
+
+## Ví dụ báo cáo
+
+Báo cáo được lưu dạng `reports/nginx_cis_report_YYYYMMDD_HHMMSS.json`:
+
+```json
+{
+  "timestamp": "2025-11-30T18:30:00",
+  "summary": {
+    "total_hosts": 2,
+    "total_checks": 40,
+    "passed": 38,
+    "failed": 1,
+    "warnings": 1
+  },
+  "hosts": [
+    {
+      "hostname": "web-server-1",
+      "ip": "192.168.1.10",
+      "status": "success",
+      "checks": [
+        {
+          "id": "4.1.4",
+          "name": "Ensure only modern TLS protocols are used",
+          "status": "PASS",
+          "details": "TLS protocols configured: TLSv1.2 TLSv1.3",
+          "remediation": ""
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Điểm nổi bật kỹ thuật
+
+### Thực hành bảo mật tốt
+
+- **Không log thông tin nhạy cảm**: Mật khẩu không bao giờ xuất hiện trong logs
+- **Hỗ trợ SSH key**: RSA, DSA, ECDSA, Ed25519
+- **Xử lý Sudo an toàn**: Truyền mật khẩu qua stdin
+- **Phân quyền file CIS**: configs (644), keys (400), directories (755)
+- **Backup và Rollback**: Tự động backup cấu hình trước khi thay đổi
+
+### Chất lượng mã nguồn
+
+- Zero linter errors
+- Type hints toàn bộ code
+- Docstrings đầy đủ
+- Kiến trúc modular
+- Khả năng chống lỗi (tiếp tục khi một host thất bại)
+
+## Khắc phục sự cố
+
+### Lỗi kết nối SSH
+
+```bash
+# Kiểm tra kết nối trước
+ssh username@ip -p port
+
+# Kiểm tra firewall
+sudo ufw status
+
+# Xác minh dịch vụ SSH
+sudo systemctl status ssh
+```
+
+### Lỗi phân quyền
+
+```bash
+# Đảm bảo user có quyền sudo
+sudo -v
+
+# Sửa phân quyền private key
+chmod 600 /path/to/key.pem
+```
+
+### Lỗi cấu hình NGINX
+
+- Kiểm tra logs trong `logs/nginx_automation_YYYYMMDD.log`
+- Tool tự động backup configs vào `/etc/nginx/backup_TIMESTAMP/`
+- Khôi phục thủ công: `sudo cp -r /etc/nginx/backup_*/* /etc/nginx/`
+
+### Vấn đề thường gặp
+
+**Vấn đề**: Worker process bị từ chối quyền truy cập `/var/lib/nginx`
+```bash
+# Giải pháp: Điều chỉnh ownership và permissions
+sudo chown nginx:root /var/lib/nginx
+sudo chmod 750 /var/lib/nginx
+```
+
+**Vấn đề**: HTTP trả về mã 444
+```bash
+# Kiểm tra server_name khớp với hostname của bạn
+grep server_name /etc/nginx/conf.d/default.conf
+```
+
+## Yêu cầu hệ thống
+
+- **Máy điều khiển**: Python 3.8+, pip
+- **Máy chủ đích**: 
+  - Ubuntu 18.04+ (hoặc hệ điều hành dựa trên Debian)
+  - Truy cập SSH với quyền sudo
+  - Kết nối Internet (để cài đặt NGINX)
+
+## Thư viện phụ thuộc
+
+- **paramiko** (2.12.0+): Triển khai giao thức SSH
+- **PyYAML** (6.0+): Parse file cấu hình YAML
+- **cryptography** (41.0.0+): Tạo SSL certificates
+
+### Thêm kiểm tra mới
+
+```python
+# Trong src/benchmark_checker.py
+def check_X_X_X_description(self) -> BenchmarkResult:
+    """X.X.X Mô tả kiểm tra."""
+    try:
+        # Logic kiểm tra
+        return BenchmarkResult(
+            check_id="X.X.X",
+            name="Tên kiểm tra",
+            status=CheckStatus.PASS,
+            details="Chi tiết ở đây",
+            remediation=""
+        )
+    except Exception as e:
+        return BenchmarkResult(
+            check_id="X.X.X",
+            name="Tên kiểm tra",
+            status=CheckStatus.ERROR,
+            details=f"Lỗi: {e}",
+            remediation="Khắc phục bằng cách..."
+        )
+
+# Thêm vào run_all_checks()
+results.append(self.check_X_X_X_description())
+```
