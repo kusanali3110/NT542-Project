@@ -331,179 +331,41 @@ class NGINXConfigurator:
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NGINX CIS Benchmark Compliant Server</title>
+    <title>NGINX Installed</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            line-height: 1.6;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+            background: #f8fafc;
+            font-family: Arial, sans-serif;
+            color: #222;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            min-height: 100vh;
+            margin: 0;
         }
-        .container {
-            background: white;
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
-            max-width: 800px;
-            width: 100%;
-            padding: 50px;
+        .message {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+            padding: 40px 50px;
+            text-align: center;
         }
-        h1 {
+        .message h1 {
+            font-size: 2em;
+            margin-bottom: 12px;
             color: #2d3748;
-            font-size: 2.5em;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 15px;
         }
-        .badge {
-            background: #48bb78;
-            color: white;
-            padding: 8px 16px;
-            border-radius: 50px;
-            font-size: 0.4em;
-            font-weight: bold;
-            text-transform: uppercase;
-        }
-        .intro {
+        .message p {
+            font-size: 1em;
             color: #4a5568;
-            font-size: 1.2em;
-            margin-bottom: 30px;
-        }
-        .features {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin: 30px 0;
-        }
-        .feature {
-            background: #f7fafc;
-            padding: 20px;
-            border-radius: 10px;
-            border-left: 4px solid #667eea;
-        }
-        .feature h3 {
-            color: #2d3748;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-        .feature p {
-            color: #718096;
-            font-size: 0.95em;
-        }
-        .icon {
-            font-size: 2em;
-            margin-bottom: 10px;
-        }
-        .footer {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 2px solid #e2e8f0;
-            color: #718096;
-            font-size: 0.9em;
-            text-align: center;
-        }
-        .stats {
-            display: flex;
-            justify-content: space-around;
-            margin: 30px 0;
-            padding: 20px;
-            background: #edf2f7;
-            border-radius: 10px;
-        }
-        .stat {
-            text-align: center;
-        }
-        .stat-value {
-            font-size: 2em;
-            font-weight: bold;
-            color: #667eea;
-        }
-        .stat-label {
-            color: #718096;
-            font-size: 0.9em;
-            margin-top: 5px;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>
-            <span>🔒</span>
-            NGINX Server
-            <span class="badge">✓ Secure</span>
-        </h1>
-        
-        <p class="intro">
-            This server is configured and hardened according to CIS Benchmark security recommendations.
-        </p>
-
-        <div class="stats">
-            <div class="stat">
-                <div class="stat-value">A+</div>
-                <div class="stat-label">Security Rating</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">TLS 1.3</div>
-                <div class="stat-label">Modern Protocol</div>
-            </div>
-            <div class="stat">
-                <div class="stat-value">HTTP/2</div>
-                <div class="stat-label">Enabled</div>
-            </div>
-        </div>
-
-        <div class="features">
-            <div class="feature">
-                <div class="icon">🔐</div>
-                <h3>Modern TLS</h3>
-                <p>Only TLSv1.2 and TLSv1.3 protocols enabled with strong cipher suites</p>
-            </div>
-            
-            <div class="feature">
-                <div class="icon">🛡️</div>
-                <h3>Security Headers</h3>
-                <p>HSTS, CSP, X-Frame-Options, and X-Content-Type-Options configured</p>
-            </div>
-            
-            <div class="feature">
-                <div class="icon">⚡</div>
-                <h3>HTTP/2 Support</h3>
-                <p>Optimized for speed with modern HTTP/2 protocol</p>
-            </div>
-            
-            <div class="feature">
-                <div class="icon">📝</div>
-                <h3>Detailed Logging</h3>
-                <p>Comprehensive access and error logging with rotation</p>
-            </div>
-            
-            <div class="feature">
-                <div class="icon">👤</div>
-                <h3>Least Privilege</h3>
-                <p>Running with dedicated non-privileged user account</p>
-            </div>
-            
-            <div class="feature">
-                <div class="icon">🔒</div>
-                <h3>File Permissions</h3>
-                <p>Strict file and directory permissions following CIS guidelines</p>
-            </div>
-        </div>
-
-        <div class="footer">
-            <p><strong>Configured by:</strong> NGINX CIS Benchmark Automation Tool v1.0.0</p>
-            <p style="margin-top: 10px;">This page can be replaced with your application content</p>
-        </div>
+    <div class="message">
+        <h1>NGINX has been installed successfully!</h1>
+        <p>This is the default index page. You can safely replace it with your own content.</p>
     </div>
 </body>
 </html>"""
